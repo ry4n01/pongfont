@@ -1,0 +1,366 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pong - Page 1</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: black;
+  cursor: none;
+}
+
+/* ORIGINAL GIF BACKGROUND */
+#background {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+
+  background-image: url("pong-background.gif");
+  background-size: 40% auto;
+  background-position: center center;
+  background-repeat: no-repeat;
+
+  pointer-events: none;
+}
+
+/* CLICKABLE SHAPES OVER THE GIF */
+#artwork {
+  position: fixed;
+  width: 40vw;
+  aspect-ratio: 2048 / 775;
+
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+
+  z-index: 4;
+}
+
+#artwork svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#artwork a {
+  cursor: pointer;
+}
+
+#artwork rect {
+  fill: transparent;
+  pointer-events: all;
+}
+
+/* BALL */
+#ball {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  background: white;
+  border-radius: 50%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* PADDLE */
+#paddle {
+  position: fixed;
+  width: 25px;
+  height: 140px;
+  background: white;
+  z-index: 10;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+</style>
+</head>
+
+<body>
+
+<!-- ORIGINAL BACKGROUND -->
+<div id="background"></div>
+
+<!-- CLICKABLE YELLOW AREAS -->
+<div id="artwork">
+
+<svg viewBox="0 0 2048 775"
+     xmlns="http://www.w3.org/2000/svg">
+
+  <!-- SHAPE 1 -->
+  <a href="second.html">
+    <rect x="82" y="212" width="92" height="500"/>
+  </a>
+
+  <!-- SHAPE 2 -->
+  <a href="second.html">
+    <rect x="492" y="113" width="91" height="604"/>
+  </a>
+
+  <!-- SHAPE 3 -->
+  <a href="second.html">
+    <rect x="887" y="118" width="91" height="604"/>
+  </a>
+
+  <!-- SHAPE 4 -->
+  <a href="second.html">
+    <rect x="1030" y="113" width="91" height="604"/>
+  </a>
+
+  <!-- SHAPE 5 -->
+  <a href="second.html">
+    <rect x="1424" y="113" width="91" height="604"/>
+  </a>
+
+  <!-- SHAPE 6 -->
+  <a href="second.html">
+    <rect x="1576" y="111" width="91" height="604"/>
+  </a>
+
+  <!-- SHAPE 7 -->
+  <a href="second.html">
+    <rect x="1717" y="329" width="247" height="91"/>
+  </a>
+
+</svg>
+
+</div>
+
+<!-- BALL AND PADDLE -->
+<div id="ball"></div>
+<div id="paddle"></div>
+
+<script>
+
+/* =================================
+   BALL AND PADDLE SETTINGS
+================================= */
+
+const ball = document.getElementById("ball");
+const paddle = document.getElementById("paddle");
+
+const ballSize = 24;
+const paddleWidth = 25;
+const paddleHeight = 140;
+
+let x = innerWidth / 2;
+let y = innerHeight / 2;
+
+let vx = 5;
+let vy = 3;
+
+let paddleX = innerWidth / 2;
+let paddleY = innerHeight / 2;
+
+
+/* =================================
+   PONG SOUND
+================================= */
+
+let audioContext = null;
+
+function activateAudio() {
+
+  if (!audioContext) {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (AudioContextClass) {
+      audioContext = new AudioContextClass();
+    }
+  }
+
+  if (audioContext && audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+}
+
+function playPongSound() {
+
+  if (!audioContext) return;
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  oscillator.type = "square";
+
+  oscillator.frequency.setValueAtTime(
+    600,
+    audioContext.currentTime
+  );
+
+  oscillator.frequency.exponentialRampToValueAtTime(
+    400,
+    audioContext.currentTime + 0.06
+  );
+
+  gain.gain.setValueAtTime(
+    0.12,
+    audioContext.currentTime
+  );
+
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    audioContext.currentTime + 0.08
+  );
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.start();
+  oscillator.stop(audioContext.currentTime + 0.08);
+}
+
+window.addEventListener("pointerdown", activateAudio, {
+  once: true
+});
+
+
+/* =================================
+   PADDLE MOVEMENT
+================================= */
+
+window.addEventListener("pointermove", e => {
+
+  paddleX = Math.max(
+    8,
+    Math.min(innerWidth - 8, e.clientX)
+  );
+
+  paddleY = Math.max(
+    55,
+    Math.min(innerHeight - 55, e.clientY)
+  );
+
+});
+
+
+/* =================================
+   ANIMATION
+================================= */
+
+function animate() {
+
+  const w = innerWidth;
+  const h = innerHeight;
+
+  const oldX = x;
+  const oldY = y;
+
+  x += vx;
+  y += vy;
+
+
+  /* WALL COLLISIONS */
+
+  if (x <= 0) {
+    x = 0;
+    vx = Math.abs(vx);
+    playPongSound();
+  }
+
+  if (x + ballSize >= w) {
+    x = w - ballSize;
+    vx = -Math.abs(vx);
+    playPongSound();
+  }
+
+  if (y <= 0) {
+    y = 0;
+    vy = Math.abs(vy);
+    playPongSound();
+  }
+
+  if (y + ballSize >= h) {
+    y = h - ballSize;
+    vy = -Math.abs(vy);
+    playPongSound();
+  }
+
+
+  /* PADDLE COLLISION */
+
+  const left = paddleX - paddleWidth / 2;
+  const right = paddleX + paddleWidth / 2;
+  const top = paddleY - paddleHeight / 2;
+  const bottom = paddleY + paddleHeight / 2;
+
+  const cx = x + ballSize / 2;
+  const cy = y + ballSize / 2;
+
+  const nearestX = Math.max(left, Math.min(cx, right));
+  const nearestY = Math.max(top, Math.min(cy, bottom));
+
+  const dx = cx - nearestX;
+  const dy = cy - nearestY;
+
+  if (dx * dx + dy * dy < (ballSize / 2) ** 2) {
+
+    const overlapX =
+      ballSize / 2 + paddleWidth / 2 -
+      Math.abs(cx - paddleX);
+
+    const overlapY =
+      ballSize / 2 + paddleHeight / 2 -
+      Math.abs(cy - paddleY);
+
+    if (overlapX < overlapY) {
+
+      if (oldX + ballSize / 2 < paddleX) {
+        x = left - ballSize;
+        vx = -Math.abs(vx);
+      } else {
+        x = right;
+        vx = Math.abs(vx);
+      }
+
+      vy += (cy - paddleY) * 0.04;
+
+    } else {
+
+      if (oldY + ballSize / 2 < paddleY) {
+        y = top - ballSize;
+        vy = -Math.abs(vy);
+      } else {
+        y = bottom;
+        vy = Math.abs(vy);
+      }
+
+      vx += (cx - paddleX) * 0.04;
+    }
+
+    vx = Math.max(-10, Math.min(10, vx));
+    vy = Math.max(-10, Math.min(10, vy));
+
+    playPongSound();
+  }
+
+
+  /* UPDATE DISPLAY */
+
+  ball.style.transform =
+    `translate3d(${x}px, ${y}px, 0)`;
+
+  paddle.style.left = paddleX + "px";
+  paddle.style.top = paddleY + "px";
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+
+</script>
+
+</body>
+</html>

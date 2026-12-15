@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Type Here</title>
+
+<style>
+
+/* CUSTOM FONT */
+
+@font-face {
+  font-family: "NewFont";
+  src: url("NewFont-Regular.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* GENERAL PAGE */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  background: black;
+}
+
+body {
+  padding: 35px 5vw;
+  font-family: "NewFont", sans-serif;
+}
+
+/* YELLOW HEADING */
+
+h1 {
+  font-family: "NewFont", sans-serif;
+  font-size: clamp(50px, 8vw, 110px);
+  font-weight: normal;
+  color: #ffff00;
+  line-height: 1;
+  margin-bottom: 45px;
+}
+
+/* WHITE TYPING AREA */
+
+#typing-area {
+  width: 100%;
+  min-height: 75vh;
+
+  outline: none;
+  border: none;
+  background: transparent;
+
+  color: white;
+  font-family: "NewFont", sans-serif;
+  font-size: clamp(30px, 5vw, 75px);
+  font-weight: normal;
+  line-height: 1.15;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  caret-color: white;
+}
+
+/* PLACEHOLDER */
+
+#typing-area:empty::before {
+  content: " ";
+  color: #666;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- YELLOW TITLE -->
+
+<h1>TYPE HERE</h1>
+
+<!-- WHITE TYPING AREA -->
+
+<div
+  id="typing-area"
+  contenteditable="true"
+  spellcheck="false"
+  role="textbox"
+  aria-label="Type here"
+  aria-multiline="true"
+></div>
+
+<script>
+
+// AUTOMATICALLY FOCUS TYPING AREA
+
+window.addEventListener("load", function() {
+  document.getElementById("typing-area").focus();
+});
+
+</script>
+
+</body>
+</html>

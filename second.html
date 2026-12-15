@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pong - Page 2</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  background: black;
+  cursor: none;
+}
+
+/* SCROLLABLE PAGE */
+
+body {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* TYPOGRAPHY BACKGROUND */
+
+#background {
+  display: block;
+  width: 100%;
+  height: auto;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* GAME LAYER */
+
+#game {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* YELLOW BALL */
+
+#ball {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  background: #ffff00;
+  border-radius: 50%;
+}
+
+/* YELLOW PADDLE */
+
+#paddle {
+  position: absolute;
+  width: 45px;
+  height: 200px;
+  background: #ffff00;
+  transform: translate(-50%, -50%);
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- FULL WIDTH TYPOGRAPHY IMAGE -->
+
+<img
+  id="background"
+  src="pont2.webp"
+  alt=""
+>
+
+<!-- GAME LAYER -->
+
+<div id="game">
+  <div id="ball"></div>
+  <div id="paddle"></div>
+</div>
+
+<script>
+
+const ball = document.getElementById("ball");
+const paddle = document.getElementById("paddle");
+
+const ballSize = 40;
+const radius = ballSize / 2;
+
+const paddleWidth = 45;
+const paddleHeight = 200;
+
+let x = window.innerWidth / 2;
+let y = window.innerHeight / 2;
+
+let vx = 5;
+let vy = 3;
+
+let paddleX = window.innerWidth / 2;
+let paddleY = window.innerHeight / 2;
+
+
+// =================================
+// CLICK ANYWHERE TO GO TO THIRD PAGE
+// =================================
+
+document.addEventListener("click", () => {
+  window.location.href = "third.html";
+});
+
+
+// =================================
+// PONG SOUND
+// =================================
+
+let audioContext = null;
+
+function enableAudio() {
+
+  if (!audioContext) {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    audioContext = new AudioContextClass();
+  }
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+}
+
+window.addEventListener("pointerdown", enableAudio);
+window.addEventListener("keydown", enableAudio);
+
+function playPongSound(frequency = 440) {
+
+  if (!audioContext) return;
+
+  if (audioContext.state !== "running") return;
+
+  const now = audioContext.currentTime;
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  oscillator.type = "square";
+
+  oscillator.frequency.setValueAtTime(
+    frequency,
+    now
+  );
+
+  gain.gain.setValueAtTime(0.12, now);
+
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    now + 0.08
+  );
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.start(now);
+  oscillator.stop(now + 0.08);
+}
+
+
+// =================================
+// MOUSE CONTROL
+// =================================
+
+window.addEventListener("pointermove", e => {
+
+  paddleX = Math.max(
+    paddleWidth / 2,
+    Math.min(
+      window.innerWidth - paddleWidth / 2,
+      e.clientX
+    )
+  );
+
+  paddleY = Math.max(
+    paddleHeight / 2,
+    Math.min(
+      window.innerHeight - paddleHeight / 2,
+      e.clientY
+    )
+  );
+
+});
+
+
+// =================================
+// PADDLE COLLISION
+// =================================
+
+function collideWithPaddle(oldX, oldY) {
+
+  const left = paddleX - paddleWidth / 2;
+  const right = paddleX + paddleWidth / 2;
+  const top = paddleY - paddleHeight / 2;
+  const bottom = paddleY + paddleHeight / 2;
+
+  const cx = x + radius;
+  const cy = y + radius;
+
+  // Closest point on paddle
+
+  const closestX = Math.max(left, Math.min(cx, right));
+  const closestY = Math.max(top, Math.min(cy, bottom));
+
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+
+  if (dx * dx + dy * dy > radius * radius) {
+    return;
+  }
+
+  const oldCX = oldX + radius;
+  const oldCY = oldY + radius;
+
+  const fromLeft = oldCX <= left - radius;
+  const fromRight = oldCX >= right + radius;
+  const fromTop = oldCY <= top - radius;
+  const fromBottom = oldCY >= bottom + radius;
+
+  // Determine collision side
+
+  if (fromLeft && vx > 0) {
+
+    x = left - ballSize;
+    vx = -Math.abs(vx);
+
+  } else if (fromRight && vx < 0) {
+
+    x = right;
+    vx = Math.abs(vx);
+
+  } else if (fromTop && vy > 0) {
+
+    y = top - ballSize;
+    vy = -Math.abs(vy);
+
+  } else if (fromBottom && vy < 0) {
+
+    y = bottom;
+    vy = Math.abs(vy);
+
+  } else {
+
+    // Corner / overlap fallback
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+
+      if (cx < paddleX) {
+        x = left - ballSize;
+        vx = -Math.abs(vx);
+      } else {
+        x = right;
+        vx = Math.abs(vx);
+      }
+
+    } else {
+
+      if (cy < paddleY) {
+        y = top - ballSize;
+        vy = -Math.abs(vy);
+      } else {
+        y = bottom;
+        vy = Math.abs(vy);
+      }
+
+    }
+
+  }
+
+  playPongSound(600);
+}
+
+
+// =================================
+// GAME LOOP
+// =================================
+
+function animate() {
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  const oldX = x;
+  const oldY = y;
+
+  // MOVE BALL
+
+  x += vx;
+  y += vy;
+
+  // PADDLE COLLISION
+
+  collideWithPaddle(oldX, oldY);
+
+  // WALL COLLISIONS
+
+  if (x <= 0) {
+
+    x = 0;
+    vx = Math.abs(vx);
+
+    playPongSound(400);
+  }
+
+  if (x + ballSize >= w) {
+
+    x = w - ballSize;
+    vx = -Math.abs(vx);
+
+    playPongSound(400);
+  }
+
+  if (y <= 0) {
+
+    y = 0;
+    vy = Math.abs(vy);
+
+    playPongSound(400);
+  }
+
+  if (y + ballSize >= h) {
+
+    y = h - ballSize;
+    vy = -Math.abs(vy);
+
+    playPongSound(400);
+  }
+
+  // DRAW BALL AND PADDLE
+
+  ball.style.transform =
+    `translate3d(${x}px, ${y}px, 0)`;
+
+  paddle.style.left = paddleX + "px";
+  paddle.style.top = paddleY + "px";
+
+  requestAnimationFrame(animate);
+
+}
+
+
+// =================================
+// RESIZE
+// =================================
+
+window.addEventListener("resize", () => {
+
+  x = Math.max(
+    0,
+    Math.min(x, window.innerWidth - ballSize)
+  );
+
+  y = Math.max(
+    0,
+    Math.min(y, window.innerHeight - ballSize)
+  );
+
+});
+
+
+// =================================
+// START GAME
+// =================================
+
+animate();
+
+</script>
+
+</body>
+</html>
+
